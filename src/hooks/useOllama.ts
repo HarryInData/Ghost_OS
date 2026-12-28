@@ -40,10 +40,12 @@ export const useOllama = (modelName: string = 'llama3') => {
     }
     messages.push({ role: 'user', content: prompt });
 
+    let timeoutId: ReturnType<typeof setTimeout> | undefined;
+
     try {
-      // Set a short timeout for local fetch so we don't hang indefinitely
+      // Set a short timeout for local fetch so we don't hang indefinitely.
       const controller = new AbortController();
-      const id = setTimeout(() => controller.abort(), 3000);
+      timeoutId = setTimeout(() => controller.abort(), 3000);
 
       const res = await fetch('http://localhost:11434/api/chat', {
         method: 'POST',
@@ -57,8 +59,6 @@ export const useOllama = (modelName: string = 'llama3') => {
         }),
         signal: controller.signal,
       });
-
-      clearTimeout(id);
 
       if (!res.ok) {
         throw new Error(`HTTP error! status: ${res.status}`);
@@ -75,6 +75,7 @@ export const useOllama = (modelName: string = 'llama3') => {
       setResponse(simulated);
       return simulated;
     } finally {
+      if (timeoutId !== undefined) clearTimeout(timeoutId);
       setLoading(false);
     }
   };
