@@ -49,6 +49,18 @@ const WorkspaceContext = createContext<WorkspaceContextType | undefined>(undefin
 
 export const isTauri = typeof window !== 'undefined' && (window as any).__TAURI__ !== undefined;
 
+// Parse browser storage defensively: corrupted or non-array values should not crash startup.
+const parseStoredArray = <T,>(value: string | null): T[] | null => {
+  if (value === null) return null;
+
+  try {
+    const parsed: unknown = JSON.parse(value);
+    return Array.isArray(parsed) ? (parsed as T[]) : null;
+  } catch {
+    return null;
+  }
+};
+
 // Mock active windows for browser simulations
 const MOCK_WINDOWS: Omit<WindowInfo, 'timestamp'>[] = [
   { title: 'WorkspaceContext.tsx - GhostOS - VS Code', process_name: 'Code.exe', path: 'C:/Users/HP/OneDrive/Desktop/aahhhh/src/context/WorkspaceContext.tsx' },
@@ -101,9 +113,9 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         .catch((e) => console.error('Failed to fetch timeline history:', e));
     } else {
       // BROWSER FALLBACK: Load from LocalStorage
-      const savedTasks = localStorage.getItem('ghostos_tasks');
-      if (savedTasks) {
-        setTasks(JSON.parse(savedTasks));
+      const savedTasks = parseStoredArray<Task>(localStorage.getItem('ghostos_tasks'));
+      if (savedTasks !== null) {
+        setTasks(savedTasks);
       } else {
         const defaultTasks: Task[] = [
           { id: 1, title: 'Refactor Workspace Memory Backend', description: 'Clean up Tauri event bindings for native stability', category: 'architecture', status: 'in_progress', group_tag: 'development' },
@@ -114,9 +126,9 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         localStorage.setItem('ghostos_tasks', JSON.stringify(defaultTasks));
       }
 
-      const savedSessions = localStorage.getItem('ghostos_sessions');
-      if (savedSessions) {
-        setSessions(JSON.parse(savedSessions));
+      const savedSessions = parseStoredArray<WorkspaceSession>(localStorage.getItem('ghostos_sessions'));
+      if (savedSessions !== null) {
+        setSessions(savedSessions);
       } else {
         const defaultSessions: WorkspaceSession[] = [
           {
@@ -133,9 +145,9 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         localStorage.setItem('ghostos_sessions', JSON.stringify(defaultSessions));
       }
 
-      const savedTimeline = localStorage.getItem('ghostos_timeline');
-      if (savedTimeline) {
-        setTimeline(JSON.parse(savedTimeline));
+      const savedTimeline = parseStoredArray<WindowInfo>(localStorage.getItem('ghostos_timeline'));
+      if (savedTimeline !== null) {
+        setTimeline(savedTimeline);
       }
 
       // Initial active window for browser
