@@ -26,7 +26,7 @@ export const useOllama = (modelName: string = 'llama3') => {
       return `[SIMULATED AI RESPONSE - LOCAL OLLAMA OFFLINE]\n\nFocus Analysis:\n- Current distraction index: 0.12 (Very Low)\n- Restrictive sites visited: None\n- Continuity: High (VS Code remains active for 15+ minutes). You are in a flow state.`;
     }
 
-    return `[SIMULATED AI RESPONSE - LOCAL OLLAMA OFFLINE]\n\nI received your query: "${userCmd}".\n\nTo activate native local AI execution, please start Ollama on your machine (`ollama serve`) and verify that Llama 3 is downloaded (`ollama pull ${modelName}`). Once active, I will process queries locally at http://localhost:11434 with zero-latency response generation.`;
+    return `[SIMULATED AI RESPONSE - LOCAL OLLAMA OFFLINE]\n\nI received your query: "${userCmd}".\n\nTo activate native local AI execution, please start Ollama on your machine (\`ollama serve\`) and verify that Llama 3 is downloaded (\`ollama pull ${modelName}\`). Once active, I will process queries locally at http://localhost:11434 with zero-latency response generation.`;
   };
 
   const queryOllama = async (prompt: string, systemPrompt?: string) => {
