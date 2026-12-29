@@ -117,8 +117,15 @@ export default function App() {
 
   const handleCreateTask = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!taskTitle) return;
-    await addTask(taskTitle, taskDesc, taskCat, taskTag || 'general');
+    const normalizedTitle = taskTitle.trim();
+    if (!normalizedTitle) return;
+
+    await addTask(
+      normalizedTitle,
+      taskDesc.trim(),
+      taskCat,
+      taskTag.trim() || 'general',
+    );
     setTaskTitle('');
     setTaskDesc('');
     setTaskCat('general');
