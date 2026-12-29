@@ -26,7 +26,7 @@ export const useOllama = (modelName: string = 'llama3') => {
       return `[SIMULATED AI RESPONSE - LOCAL OLLAMA OFFLINE]\n\nFocus Analysis:\n- Current distraction index: 0.12 (Very Low)\n- Restrictive sites visited: None\n- Continuity: High (VS Code remains active for 15+ minutes). You are in a flow state.`;
     }
 
-    return `[SIMULATED AI RESPONSE - LOCAL OLLAMA OFFLINE]\n\nI received your query: "${userCmd}".\n\nTo activate native local AI execution, please start Ollama on your machine (\`ollama serve\`) and verify that Llama 3 is downloaded (\`ollama pull ${modelName}\`). Once active, I will process queries locally at http://localhost:11434 with zero-latency response generation.`;
+    return `[SIMULATED AI RESPONSE - LOCAL OLLAMA OFFLINE]\n\nI received your query: "${userCmd}".\n\nTo activate native local AI execution, please start Ollama on your machine (`ollama serve`) and verify that Llama 3 is downloaded (`ollama pull ${modelName}`). Once active, I will process queries locally at http://localhost:11434 with zero-latency response generation.`;
   };
 
   const queryOllama = async (prompt: string, systemPrompt?: string) => {
@@ -40,10 +40,12 @@ export const useOllama = (modelName: string = 'llama3') => {
     }
     messages.push({ role: 'user', content: prompt });
 
+    let timeoutId: ReturnType<typeof setTimeout> | undefined;
+
     try {
-      // Set a short timeout for local fetch so we don't hang indefinitely
+      // Keep the timeout active until the response body has been parsed as well.
       const controller = new AbortController();
-      const id = setTimeout(() => controller.abort(), 3000);
+      timeoutId = setTimeout(() => controller.abort(), 3000);
 
       const res = await fetch('http://localhost:11434/api/chat', {
         method: 'POST',
@@ -58,23 +60,26 @@ export const useOllama = (modelName: string = 'llama3') => {
         signal: controller.signal,
       });
 
-      clearTimeout(id);
-
       if (!res.ok) {
         throw new Error(`HTTP error! status: ${res.status}`);
       }
 
       const data = await res.json();
-      const content = data.message?.content || 'No response content.';
+      const content = typeof data.message?.content === 'string' && data.message.content.trim()
+        ? data.message.content
+        : 'No response content.';
       setResponse(content);
       return content;
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.warn('Ollama server offline or unreachable. Falling back to local simulation mode.', err);
       // Generate a mock response
       const simulated = generateMockResponse(prompt);
       setResponse(simulated);
       return simulated;
     } finally {
+      if (timeoutId !== undefined) {
+        clearTimeout(timeoutId);
+      }
       setLoading(false);
     }
   };
