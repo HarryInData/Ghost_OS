@@ -49,6 +49,23 @@ const WorkspaceContext = createContext<WorkspaceContextType | undefined>(undefin
 
 export const isTauri = typeof window !== 'undefined' && (window as any).__TAURI__ !== undefined;
 
+// Browser storage can be unavailable in restricted contexts or when quota is exhausted.
+const readStoredValue = (key: string): string | null => {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+};
+
+const writeStoredValue = (key: string, value: string): void => {
+  try {
+    localStorage.setItem(key, value);
+  } catch {
+    // Keep the in-memory workspace usable when browser persistence is unavailable.
+  }
+};
+
 // Parse browser storage defensively: corrupted or non-array values should not crash startup.
 const parseStoredArray = <T,>(value: string | null): T[] | null => {
   if (value === null) return null;
@@ -113,7 +130,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         .catch((e) => console.error('Failed to fetch timeline history:', e));
     } else {
       // BROWSER FALLBACK: Load from LocalStorage
-      const savedTasks = parseStoredArray<Task>(localStorage.getItem('ghostos_tasks'));
+      const savedTasks = parseStoredArray<Task>(readStoredValue('ghostos_tasks'));
       if (savedTasks !== null) {
         setTasks(savedTasks);
       } else {
@@ -123,10 +140,10 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
           { id: 3, title: 'Hook up Local Ollama Agent', description: 'Query Llama 3 model at localhost:11434 for command extraction', category: 'ai', status: 'pending', group_tag: 'ai-features' },
         ];
         setTasks(defaultTasks);
-        localStorage.setItem('ghostos_tasks', JSON.stringify(defaultTasks));
+        writeStoredValue('ghostos_tasks', JSON.stringify(defaultTasks));
       }
 
-      const savedSessions = parseStoredArray<WorkspaceSession>(localStorage.getItem('ghostos_sessions'));
+      const savedSessions = parseStoredArray<WorkspaceSession>(readStoredValue('ghostos_sessions'));
       if (savedSessions !== null) {
         setSessions(savedSessions);
       } else {
@@ -142,10 +159,10 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
           }
         ];
         setSessions(defaultSessions);
-        localStorage.setItem('ghostos_sessions', JSON.stringify(defaultSessions));
+        writeStoredValue('ghostos_sessions', JSON.stringify(defaultSessions));
       }
 
-      const savedTimeline = parseStoredArray<WindowInfo>(localStorage.getItem('ghostos_timeline'));
+      const savedTimeline = parseStoredArray<WindowInfo>(readStoredValue('ghostos_timeline'));
       if (savedTimeline !== null) {
         setTimeline(savedTimeline);
       }
@@ -206,7 +223,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
           if (prev.length === 0) return [];
           const updated = [...prev];
           updated[0] = { ...updated[0], duration_seconds: (updated[0].duration_seconds || 0) + 10 };
-          localStorage.setItem('ghostos_timeline', JSON.stringify(updated));
+          writeStoredValue('ghostos_timeline', JSON.stringify(updated));
           return updated;
         });
       }
@@ -220,7 +237,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     setTimeline((prev) => {
       const updated = [win, ...prev].slice(0, 50);
       if (!isTauri) {
-        localStorage.setItem('ghostos_timeline', JSON.stringify(updated));
+        writeStoredValue('ghostos_timeline', JSON.stringify(updated));
       }
       return updated;
     });
@@ -274,7 +291,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       };
       const updated = [newSession, ...sessions];
       setSessions(updated);
-      localStorage.setItem('ghostos_sessions', JSON.stringify(updated));
+      writeStoredValue('ghostos_sessions', JSON.stringify(updated));
     }
   };
 
@@ -290,7 +307,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     } else {
       const updated = sessions.filter((s) => s.id !== id);
       setSessions(updated);
-      localStorage.setItem('ghostos_sessions', JSON.stringify(updated));
+      writeStoredValue('ghostos_sessions', JSON.stringify(updated));
     }
   };
 
@@ -316,7 +333,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       };
       const updated = [newTask, ...tasks];
       setTasks(updated);
-      localStorage.setItem('ghostos_tasks', JSON.stringify(updated));
+      writeStoredValue('ghostos_tasks', JSON.stringify(updated));
     }
   };
 
@@ -332,7 +349,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     } else {
       const updated = tasks.map((t) => (t.id === id ? { ...t, status } : t));
       setTasks(updated);
-      localStorage.setItem('ghostos_tasks', JSON.stringify(updated));
+      writeStoredValue('ghostos_tasks', JSON.stringify(updated));
     }
   };
 
@@ -348,7 +365,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     } else {
       const updated = tasks.filter((t) => t.id !== id);
       setTasks(updated);
-      localStorage.setItem('ghostos_tasks', JSON.stringify(updated));
+      writeStoredValue('ghostos_tasks', JSON.stringify(updated));
     }
   };
 
