@@ -60,26 +60,34 @@ export const Timeline: React.FC = () => {
 
   // 2. Helper: Format durations
   const formatDuration = (seconds: number | undefined) => {
-    if (!seconds || seconds <= 0) return 'Just active';
-    if (seconds < 60) return `${seconds}s`;
-    const m = Math.floor(seconds / 60);
-    const s = seconds % 60;
-    if (m < 60) {
-      return `${m}m ${s}s`;
+    if (typeof seconds !== 'number' || !Number.isFinite(seconds) || seconds <= 0) {
+      return 'Just active';
     }
-    const h = Math.floor(m / 60);
-    const rm = m % 60;
-    return `${h}h ${rm}m`;
+
+    const wholeSeconds = Math.floor(seconds);
+    if (wholeSeconds < 60) return `${wholeSeconds}s`;
+
+    const minutes = Math.floor(wholeSeconds / 60);
+    const remainingSeconds = wholeSeconds % 60;
+    if (minutes < 60) {
+      return `${minutes}m ${remainingSeconds}s`;
+    }
+
+    const hours = Math.floor(minutes / 60);
+    const remainingMinutes = minutes % 60;
+    return `${hours}h ${remainingMinutes}m`;
   };
 
   // 3. Helper: Format timestamps
   const formatTime = (isoString: string) => {
-    try {
-      const date = new Date(isoString);
-      return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-    } catch {
-      return 'Unknown';
-    }
+    const date = new Date(isoString);
+    if (!Number.isFinite(date.getTime())) return 'Unknown';
+
+    return date.toLocaleTimeString([], {
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+    });
   };
 
   // 4. Calculate Analytics (Top Apps breakdown)
@@ -88,7 +96,11 @@ export const Timeline: React.FC = () => {
     let totalSec = 0;
 
     timeline.forEach((log) => {
-      const sec = log.duration_seconds || 5; // Default 5s if unknown
+      const duration = log.duration_seconds;
+      const sec =
+        typeof duration === 'number' && Number.isFinite(duration) && duration > 0
+          ? duration
+          : 5; // Default 5s when native history has no usable duration.
       totalSec += sec;
       if (!stats[log.process_name]) {
         stats[log.process_name] = { duration: 0, process: log.process_name };
