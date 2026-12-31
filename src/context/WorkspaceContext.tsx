@@ -49,13 +49,51 @@ const WorkspaceContext = createContext<WorkspaceContextType | undefined>(undefin
 
 export const isTauri = typeof window !== 'undefined' && (window as any).__TAURI__ !== undefined;
 
-// Parse browser storage defensively: corrupted or non-array values should not crash startup.
-const parseStoredArray = <T,>(value: string | null): T[] | null => {
+// Validate persisted records before they enter typed React state. JSON.parse only guarantees syntax, not shape.
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+
+const isTaskRecord = (value: unknown): value is Task =>
+  isRecord(value) &&
+  typeof value.id === 'number' &&
+  Number.isFinite(value.id) &&
+  typeof value.title === 'string' &&
+  typeof value.description === 'string' &&
+  typeof value.category === 'string' &&
+  ['pending', 'in_progress', 'completed'].includes(String(value.status)) &&
+  typeof value.group_tag === 'string';
+
+const isSessionRecord = (value: unknown): value is WorkspaceSession =>
+  isRecord(value) &&
+  typeof value.id === 'number' &&
+  Number.isFinite(value.id) &&
+  typeof value.name === 'string' &&
+  typeof value.created_at === 'string' &&
+  Array.isArray(value.windows) &&
+  value.windows.every((win) =>
+    isRecord(win) &&
+    typeof win.title === 'string' &&
+    typeof win.process_name === 'string' &&
+    typeof win.path === 'string'
+  );
+
+const isWindowInfoRecord = (value: unknown): value is WindowInfo =>
+  isRecord(value) &&
+  typeof value.title === 'string' &&
+  typeof value.process_name === 'string' &&
+  typeof value.path === 'string' &&
+  typeof value.timestamp === 'string' &&
+  (value.duration_seconds === undefined ||
+    (typeof value.duration_seconds === 'number' && Number.isFinite(value.duration_seconds)));
+
+// Parse browser storage defensively: malformed or structurally invalid records should not crash startup.
+
+const parseStoredArray = <T,>(value: string | null, isItem: (item: unknown) => item is T): T[] | null => {
   if (value === null) return null;
 
   try {
     const parsed: unknown = JSON.parse(value);
-    return Array.isArray(parsed) ? (parsed as T[]) : null;
+    return Array.isArray(parsed) && parsed.every(isItem) ? parsed : null;
   } catch {
     return null;
   }
@@ -113,7 +151,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         .catch((e) => console.error('Failed to fetch timeline history:', e));
     } else {
       // BROWSER FALLBACK: Load from LocalStorage
-      const savedTasks = parseStoredArray<Task>(localStorage.getItem('ghostos_tasks'));
+      const savedTasks = parseStoredArray<Task>(localStorage.getItem('ghostos_tasks'), isTaskRecord);
       if (savedTasks !== null) {
         setTasks(savedTasks);
       } else {
@@ -126,7 +164,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         localStorage.setItem('ghostos_tasks', JSON.stringify(defaultTasks));
       }
 
-      const savedSessions = parseStoredArray<WorkspaceSession>(localStorage.getItem('ghostos_sessions'));
+      const savedSessions = parseStoredArray<WorkspaceSession>(localStorage.getItem('ghostos_sessions'), isSessionRecord);
       if (savedSessions !== null) {
         setSessions(savedSessions);
       } else {
@@ -145,7 +183,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         localStorage.setItem('ghostos_sessions', JSON.stringify(defaultSessions));
       }
 
-      const savedTimeline = parseStoredArray<WindowInfo>(localStorage.getItem('ghostos_timeline'));
+      const savedTimeline = parseStoredArray<WindowInfo>(localStorage.getItem('ghostos_timeline'), isWindowInfoRecord);
       if (savedTimeline !== null) {
         setTimeline(savedTimeline);
       }
