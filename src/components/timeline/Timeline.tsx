@@ -60,26 +60,30 @@ export const Timeline: React.FC = () => {
 
   // 2. Helper: Format durations
   const formatDuration = (seconds: number | undefined) => {
-    if (!seconds || seconds <= 0) return 'Just active';
-    if (seconds < 60) return `${seconds}s`;
-    const m = Math.floor(seconds / 60);
-    const s = seconds % 60;
-    if (m < 60) {
-      return `${m}m ${s}s`;
+    if (typeof seconds !== 'number' || !Number.isFinite(seconds) || seconds <= 0) {
+      return 'Just active';
     }
-    const h = Math.floor(m / 60);
-    const rm = m % 60;
-    return `${h}h ${rm}m`;
+
+    const totalSeconds = Math.floor(seconds);
+    if (totalSeconds < 60) return `${totalSeconds}s`;
+
+    const minutes = Math.floor(totalSeconds / 60);
+    const remainingSeconds = totalSeconds % 60;
+    if (minutes < 60) {
+      return `${minutes}m ${remainingSeconds}s`;
+    }
+
+    const hours = Math.floor(minutes / 60);
+    const remainingMinutes = minutes % 60;
+    return `${hours}h ${remainingMinutes}m`;
   };
 
   // 3. Helper: Format timestamps
   const formatTime = (isoString: string) => {
-    try {
-      const date = new Date(isoString);
-      return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-    } catch {
-      return 'Unknown';
-    }
+    const date = new Date(isoString);
+    if (!Number.isFinite(date.getTime())) return 'Unknown';
+
+    return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
   };
 
   // 4. Calculate Analytics (Top Apps breakdown)
