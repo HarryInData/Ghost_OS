@@ -88,7 +88,12 @@ export const Timeline: React.FC = () => {
     let totalSec = 0;
 
     timeline.forEach((log) => {
-      const sec = log.duration_seconds || 5; // Default 5s if unknown
+      const duration = log.duration_seconds;
+      // Treat missing or invalid durations as the existing 5-second estimate.
+      const sec =
+        typeof duration === 'number' && Number.isFinite(duration) && duration > 0
+          ? duration
+          : 5;
       totalSec += sec;
       if (!stats[log.process_name]) {
         stats[log.process_name] = { duration: 0, process: log.process_name };
