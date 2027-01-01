@@ -117,8 +117,10 @@ export default function App() {
 
   const handleCreateTask = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!taskTitle) return;
-    await addTask(taskTitle, taskDesc, taskCat, taskTag || 'general');
+    const title = taskTitle.trim();
+    if (!title) return;
+
+    await addTask(title, taskDesc.trim(), taskCat, taskTag.trim() || 'general');
     setTaskTitle('');
     setTaskDesc('');
     setTaskCat('general');
@@ -128,8 +130,10 @@ export default function App() {
 
   const handleCreateSession = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newSessionName) return;
-    await saveSession(newSessionName);
+    const name = newSessionName.trim();
+    if (!name) return;
+
+    await saveSession(name);
     setNewSessionName('');
     setShowSaveModal(false);
   };
