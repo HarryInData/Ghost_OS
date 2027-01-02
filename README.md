@@ -76,3 +76,23 @@ If the local endpoint is unreachable or returns an error, the chat hook supplies
 - Browser mode uses mock window data; it cannot inspect operating-system windows.
 - Live Ollama responses require Ollama to be running locally and the selected model to be available.
 - Do not place credentials or private data in the frontend source or commit them to this repository.
+
+## Command Center shortcuts
+
+The command bar accepts the following built-in commands before forwarding other text to the local Ollama integration:
+
+| Command | Behaviour |
+| --- | --- |
+| `/help` | Show the available command syntax. |
+| `/clear` | Clear the current command response and close the command overlay. |
+| `/session <name>` | Save the current workspace snapshot using the supplied name. |
+| `/task <title> | <description> | <category> | <tag>` | Create a task. The description, category, and tag are optional; omitted values use the app defaults. |
+
+Task categories exposed by the task form are `general`, `architecture`, `ui`, and `ai`. For example:
+
+```text
+/task Review the activity timeline | Check duration aggregation | architecture | quality
+/session Morning development
+```
+
+Commands are entered in the top command bar and submitted with Enter. Text that does not match a built-in command is sent to the local AI integration.
